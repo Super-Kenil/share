@@ -1,0 +1,1246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Share</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --text: #15171b; --muted: #5f6672; --line: #e2e5ea;
+    --accent: #2f6fec; --accent-text: #ffffff; --ok: #188a49; --err: #c4362a; --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --card: #181b21; --text: #eceef2; --muted: #9aa1ad; --line: #2a2f38;
+      --accent: #6b97ff; --accent-text: #0b0d12; --ok: #45d088; --err: #ff7a6b;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 28px 16px 72px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 22px; }
+  h1 { font-size: 28px; margin: 0; letter-spacing: -0.02em; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 26px 0 8px; font-weight: 650; }
+  .me { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+  input, textarea { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; }
+  input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .me input { width: 10.5em; padding: 6px 10px; }
+  .me input:disabled { opacity: .6; }
+  textarea { resize: vertical; min-height: 80px; }
+  button { font: inherit; font-weight: 600; border: 1px solid var(--line); background: var(--card); color: inherit; border-radius: 10px; padding: 10px 16px; cursor: pointer; white-space: nowrap; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.wide { width: 100%; padding: 14px; font-size: 17px; }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .item, .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  .item { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .who { display: grid; min-width: 0; }
+  .who strong, .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  small, .muted { color: var(--muted); font-size: 13px; }
+  .muted { margin: 8px 2px; }
+  .room { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+  .room strong { font: 700 30px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; }
+  .drop { margin-top: 10px; border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .stack { display: grid; gap: 10px; margin-top: 10px; }
+  .files { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+  .files li { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+  .files li > :first-child { flex: 1; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .actions { display: flex; gap: 8px; margin-top: 10px; }
+  .actions:empty { display: none; }
+  .rows { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+  .rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; }
+  .rows progress { grid-column: 1 / -1; }
+  progress { width: 100%; height: 6px; accent-color: var(--accent); margin-top: 8px; }
+  .text-msg { white-space: pre-wrap; word-break: break-word; margin: 6px 0 0; }
+  .ok { color: var(--ok); }
+  .err { color: var(--err); }
+  a { color: var(--accent); }
+  a.save { font-weight: 600; text-decoration: none; }
+  details { margin-top: 22px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  form { display: flex; gap: 8px; margin-top: 10px; }
+  form input { text-transform: uppercase; letter-spacing: .1em; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  footer { margin-top: 36px; font-size: 13px; color: var(--muted); }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 16px); opacity: 0; transition: opacity .2s, transform .2s;
+    background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 14px; pointer-events: none; max-width: calc(100% - 32px); }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Share</h1>
+    <label class="me">You are <input id="name" maxlength="32" autocomplete="off" spellcheck="false"></label>
+  </header>
+
+  <section id="idle">
+    <button id="start" class="primary wide">Start sharing</button>
+    <h2>On this network</h2>
+    <ul id="nearby" class="list"></ul>
+    <p id="nearby-empty" class="muted">Looking for devices…</p>
+    <details>
+      <summary>Join with a code</summary>
+      <form id="code-form">
+        <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QX" aria-label="Room code">
+        <button class="primary">Join</button>
+      </form>
+    </details>
+  </section>
+
+  <section id="host" hidden>
+    <div class="card room">
+      <strong id="room-code">······</strong>
+      <small id="room-state">Opening a room…</small>
+    </div>
+    <h2>Devices <span id="peer-count"></span></h2>
+    <ul id="peers" class="list"></ul>
+    <p id="peers-empty" class="muted">Waiting for devices. On another device on this Wi-Fi, open this page and tap your room, or join with the code above.</p>
+    <h2>Send</h2>
+    <div id="drop" class="drop">
+      <input type="file" id="files" multiple hidden>
+      <button id="pick">Choose files</button>
+      <small>or drop them here</small>
+    </div>
+    <ul id="picked" class="files"></ul>
+    <div class="stack">
+      <textarea id="text" rows="3" maxlength="10000" placeholder="Text or a link"></textarea>
+      <button id="send" class="primary wide" disabled>Send</button>
+    </div>
+    <h2 id="outbox-title" hidden>Sent</h2>
+    <ul id="outbox" class="list"></ul>
+    <div class="stack"><button id="end">End sharing</button></div>
+  </section>
+
+  <section id="guest" hidden>
+    <div class="card room">
+      <div class="who"><small>Connected to</small><strong id="host-name">…</strong></div>
+      <small id="guest-state">Connecting…</small>
+    </div>
+    <h2>Received</h2>
+    <ul id="inbox" class="list"></ul>
+    <p id="inbox-empty" class="muted">Nothing yet. Whatever the host sends shows up here for you to accept.</p>
+    <div class="stack"><button id="leave">Leave</button></div>
+  </section>
+
+  <footer>Files go straight from device to device over WebRTC and never touch the server. The server only introduces you.</footer>
+  <p id="toast" role="status" aria-live="polite"></p>
+</main>
+
+<script type="text/js-worker" id="disk-worker">
+const files = new Map();
+const dirs = new Map();
+let root = null;
+async function dir(name) {
+  root ??= await (await navigator.storage.getDirectory()).getDirectoryHandle("share-inbox", { create: true });
+  if (!name) return root;
+  if (!dirs.has(name)) dirs.set(name, await root.getDirectoryHandle(name, { create: true }));
+  return dirs.get(name);
+}
+async function run(m) {
+  if (m.op === "open") {
+    const f = { dir: m.dir, name: m.name, at: 0, fh: null, h: null, dead: false };
+    files.set(m.key, f);
+    f.fh = await (await dir(m.dir)).getFileHandle(m.name, { create: true });
+    f.h = await f.fh.createSyncAccessHandle();
+  } else if (m.op === "write") {
+    const f = files.get(m.key);
+    if (!f || f.dead) return;
+    const data = new Uint8Array(m.buf);
+    const n = await f.h.write(data, { at: f.at });
+    if (n !== data.byteLength) throw new DOMException("Short write", "QuotaExceededError");
+    f.at += n;
+    postMessage({ op: "wrote", key: m.key, n });
+  } else if (m.op === "close") {
+    const f = files.get(m.key);
+    if (!f || f.dead) throw new Error("Not open");
+    await f.h.flush();
+    await f.h.close();
+    files.delete(m.key);
+    return f.fh.getFile();
+  } else if (m.op === "abort") {
+    const f = files.get(m.key);
+    files.delete(m.key);
+    if (!f) return;
+    try { await f.h?.close(); } catch {}
+    await (await dir(f.dir)).removeEntry(f.name).catch(() => {});
+  } else if (m.op === "remove") {
+    await (await dir(m.dir)).removeEntry(m.name).catch(() => {});
+  } else if (m.op === "clean") {
+    const r = await dir();
+    const stale = [];
+    for await (const name of r.keys()) if (!m.keep.includes(name)) stale.push(name);
+    for (const name of stale) await r.removeEntry(name, { recursive: true }).catch(() => {});
+  } else if (m.op === "probe") {
+    const d = await dir(m.dir);
+    const fh = await d.getFileHandle(".probe", { create: true });
+    const h = await fh.createSyncAccessHandle();
+    await h.close();
+    await d.removeEntry(".probe");
+    return true;
+  }
+}
+let queue = Promise.resolve();
+onmessage = ({ data: m }) => {
+  queue = queue.then(() => run(m)).then(
+    (result) => { if (m.rid) postMessage({ rid: m.rid, result }); },
+    (e) => {
+      const f = m.key ? files.get(m.key) : null;
+      if (f) {
+        f.dead = true;
+        try { f.h?.close(); } catch {}
+      }
+      postMessage({ rid: m.rid, key: m.key, error: `${e?.name || "Error"}: ${e?.message || e}` });
+    },
+  );
+};
+</script>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+const DEV = /^(localhost|127\.0\.0\.1|\[::1\]|10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2})$/.test(location.hostname)
+  || /\.(local|localhost|test)$/.test(location.hostname);
+const SIGNAL = ((DEV && qs.get("signal")) || (DEV ? `http://${location.hostname}:8787` : "https://signal.sknl.dev")).replace(/\/+$/, "");
+const WSURL = SIGNAL.replace(/^http/, "ws");
+const APP = "share";
+const POLL_MS = 5000;
+const CONNECT_MS = 20000;
+const IDLE_MS = 5 * 60 * 1000;
+const CLEAN_MS = 5 * 60 * 1000;
+const CHUNK_MAX = 64 * 1024;
+const BLOCK = 1024 * 1024;
+const HIGH = 4 * 1024 * 1024;
+const LOW = 1024 * 1024;
+const WINDOW = 16 * 1024 * 1024;
+const ACK_STEP = 512 * 1024;
+const OFFER_MAX = 60 * 1024;
+const RAM_PART = 32 * 1024 * 1024;
+const STUN = [{ urls: "stun:stun.l.google.com:19302" }];
+const CLOSE = {
+  4000: "That request was malformed", 4004: "No room with that code", 4005: "The host is offline, try again",
+  4006: "That room is full", 4007: "That room has closed", 4009: "Too many attempts, wait a minute", 4010: "The server is full, try later",
+};
+
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+};
+const ADJ = ["Teal", "Amber", "Coral", "Misty", "Swift", "Quiet", "Brave", "Lucky", "Sunny", "Frosty", "Mellow", "Bold"];
+const ANIMAL = ["Otter", "Fox", "Panda", "Heron", "Lynx", "Koala", "Falcon", "Gecko", "Moose", "Raven", "Tiger", "Whale"];
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const cleanName = (s) => s.replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/\s+/g, " ").trim().slice(0, 32);
+let myName = cleanName(store.get("share.name") || "") || `${pick(ADJ)} ${pick(ANIMAL)}`;
+store.set("share.name", myName);
+
+function deviceOf(ua) {
+  const os = /iPad/.test(ua) ? "iPad" : /iPhone|iPod/.test(ua) ? "iPhone" : /Android/.test(ua) ? "Android"
+    : /CrOS/.test(ua) ? "ChromeOS" : /Windows/.test(ua) ? "Windows" : /Macintosh|Mac OS X/.test(ua) ? "Mac"
+    : /Linux/.test(ua) ? "Linux" : "";
+  const browser = /Edg(A|iOS)?\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera"
+    : /SamsungBrowser/.test(ua) ? "Samsung Internet" : /Firefox|FxiOS/.test(ua) ? "Firefox"
+    : /Chrome|CriOS/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "";
+  return [os, browser].filter(Boolean).join(" · ") || "Unknown device";
+}
+const myDevice = deviceOf(navigator.userAgent);
+
+const fmt = (n) => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB`
+  : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`;
+
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+function linkify(text) {
+  const out = [];
+  let last = 0;
+  for (const m of text.matchAll(/https?:\/\/[^\s<>"']+/g)) {
+    out.push(text.slice(last, m.index), el("a", { href: m[0], target: "_blank", rel: "noopener noreferrer" }, m[0]));
+    last = m.index + m[0].length;
+  }
+  out.push(text.slice(last));
+  return out;
+}
+/** Progress callback that touches the DOM at most every 100 ms (and always at the end). */
+function throttled(fn) {
+  let at = 0;
+  return (x) => {
+    const now = performance.now();
+    if (x < 1 && now - at < 100) return;
+    at = now;
+    fn(x);
+  };
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 4000);
+}
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
+const safeSend = (peer, msg) => {
+  try {
+    if (peer?.dc?.readyState !== "open") return false;
+    peer.dc.send(JSON.stringify(msg));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/* ── state ─────────────────────────────────────────────────────────────── */
+let mode = "idle";        // idle · host · guest
+let ws = null;            // signaling socket: the host's while its room is open, a guest's until WebRTC is up
+let servers = [];         // ICE servers
+const peers = new Map();  // host: peerId -> peer; guest: "host" -> peer
+let roomCode = null;
+let roomToken = null;
+let shownCode = null;
+let roomLive = false;
+let everHosted = false;
+let sigTimer = null;
+let sigRetry = 0;
+let sigStop = false;
+let retryTimer = null;
+let starting = false;
+let seq = 0;
+let picked = [];
+const outbox = new Map(); // host: offer id -> { files, total, rows }
+const incoming = new Map(); // guest: offer id -> offer
+let receiving = null;     // guest: the file being received
+const urls = [];          // guest: object URLs to revoke on leave
+let stored = [];
+let fileSeq = 0;
+let guestSession = 0;
+const xfers = new Set();
+let lastUse = Date.now();
+let idleTimer = null;
+let wake = null;
+let waking = false;
+
+function show(m) {
+  mode = m;
+  $("idle").hidden = m !== "idle";
+  $("host").hidden = m !== "host";
+  $("guest").hidden = m !== "guest";
+  $("name").disabled = m !== "idle";
+  $("name").title = m === "idle" ? "" : "Leave to change your name";
+  if (m === "idle") poll();
+  sync();
+}
+
+let iceP = null;
+const ice = () => iceP ??= withTimeout(fetch(`${SIGNAL}/ice`).then((r) => r.json()), 5000)
+  .then((j) => (Array.isArray(j?.iceServers) ? j.iceServers : STUN))
+  .catch(() => { iceP = null; return STUN; });
+
+const busy = () => xfers.size > 0;
+const inSession = () => mode === "host" || mode === "guest";
+const fresh = () => Date.now() - lastUse < IDLE_MS;
+const wantWake = () => inSession() && !document.hidden && (busy() || fresh());
+function touch() {
+  lastUse = Date.now();
+  sync();
+}
+function sync() {
+  clearTimeout(idleTimer);
+  idleTimer = null;
+  setWake(wantWake());
+  if (mode === "host") {
+    const want = !document.hidden || busy() || fresh();
+    if (want && !ws && !sigTimer && !sigStop) connectHost();
+    else if (!want && ws) closeHost();
+    setRoomState();
+  }
+  if (inSession() && !busy() && fresh()) idleTimer = setTimeout(sync, lastUse + IDLE_MS - Date.now() + 250);
+}
+async function setWake(on) {
+  if (!on) {
+    const w = wake;
+    wake = null;
+    w?.release().catch(() => {});
+    return;
+  }
+  if (wake || waking || !navigator.wakeLock) return;
+  waking = true;
+  try {
+    const w = await navigator.wakeLock.request("screen");
+    w.addEventListener("release", () => { if (wake === w) wake = null; });
+    wake = w;
+  } catch {}
+  waking = false;
+  if (!wantWake()) setWake(false);
+}
+
+/* ── nearby list (plain HTTP polling: nobody but hosts keeps a socket) ──── */
+let pollGen = 0;
+let pollTimer = null;
+async function poll() {
+  clearTimeout(pollTimer);
+  const gen = ++pollGen;
+  if (mode !== "idle" || document.hidden) return;
+  let body = null;
+  try {
+    const r = await fetch(`${SIGNAL}/nearby?app=${APP}`, { cache: "no-store" });
+    if (r.ok) body = await r.json();
+  } catch {}
+  if (gen !== pollGen || mode !== "idle") return;
+  renderNearby(body);
+  if (!document.hidden) pollTimer = setTimeout(poll, POLL_MS);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    clearTimeout(pollTimer);
+    pollGen++;
+  } else {
+    poll();
+    clearTimeout(sigTimer);
+    sigTimer = null;
+  }
+  touch();
+});
+
+let nearbyKey = "";
+function renderNearby(body) {
+  const key = JSON.stringify(body);
+  if (key === nearbyKey) return;
+  nearbyKey = key;
+  const list = $("nearby");
+  const empty = $("nearby-empty");
+  const focused = document.activeElement?.dataset?.code;
+  list.replaceChildren();
+  if (!body) {
+    empty.textContent = "Can't reach the server. Retrying…";
+    empty.hidden = false;
+    return;
+  }
+  if (body.crowded) {
+    empty.textContent = "Too many devices share this network's address, so nearby discovery is off here. Join with a code instead.";
+    empty.hidden = false;
+    return;
+  }
+  const lobbies = Array.isArray(body.lobbies) ? body.lobbies : [];
+  for (const l of lobbies) {
+    list.append(el("li", { class: "item" },
+      el("div", { class: "who" }, el("strong", {}, l.name || "Someone"), el("small", {}, `${l.device} · ${l.players} connected`)),
+      el("button", { class: "primary", "data-code": l.code, disabled: !l.open, onclick: () => join(l.code) }, l.open ? "Join" : "Full"),
+    ));
+  }
+  empty.textContent = "Nobody is sharing on this network yet. Tap Start sharing here, or on another device.";
+  empty.hidden = lobbies.length > 0;
+  if (focused) list.querySelector(`[data-code="${CSS.escape(focused)}"]`)?.focus();
+}
+
+/* ── WebRTC plumbing ───────────────────────────────────────────────────── */
+function newPeer(id, signal) {
+  const pc = new RTCPeerConnection({ iceServers: servers });
+  const peer = { id, pc, dc: null, pending: [], remoteSet: false, open: false, name: "", device: "", v: 0, signal, chain: Promise.resolve(), deadline: null };
+  pc.onicecandidate = (e) => {
+    if (e.candidate) signal({ type: "candidate", ...(id === "host" ? {} : { to: id }), data: e.candidate.toJSON() });
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === "failed" || pc.connectionState === "closed") dropPeer(peer);
+  };
+  peer.deadline = setTimeout(() => { if (!peer.open) dropPeer(peer); }, CONNECT_MS);
+  peers.set(id, peer);
+  return peer;
+}
+function addCandidate(peer, c) {
+  if (!c) return;
+  if (peer.remoteSet) peer.pc.addIceCandidate(c).catch(() => {});
+  else peer.pending.push(c);
+}
+async function setRemote(peer, desc) {
+  await peer.pc.setRemoteDescription(desc);
+  peer.remoteSet = true;
+  for (const c of peer.pending.splice(0)) peer.pc.addIceCandidate(c).catch(() => {});
+}
+function setupChannel(peer, dc) {
+  peer.dc = dc;
+  dc.binaryType = "arraybuffer";
+  dc.bufferedAmountLowThreshold = LOW;
+  dc.onopen = () => {
+    if (peers.get(peer.id) !== peer) return;
+    peer.open = true;
+    clearTimeout(peer.deadline);
+    safeSend(peer, { t: "hello", name: myName, device: myDevice, v: 2 });
+    if (mode === "guest") {
+      const s = ws;
+      ws = null;
+      s?.close(1000); // WebRTC is up: leave the signaling server
+      $("guest-state").textContent = "Connected";
+    }
+    touch();
+  };
+  dc.onmessage = (e) => {
+    if (peers.get(peer.id) !== peer) return;
+    if (typeof e.data !== "string") return mode === "guest" && onChunk(e.data);
+    let m;
+    try { m = JSON.parse(e.data); } catch { return; }
+    if (!m || typeof m !== "object") return;
+    if (mode === "host") onHostCtl(peer, m);
+    else if (mode === "guest") onGuestCtl(peer, m);
+  };
+  dc.onclose = () => dropPeer(peer);
+}
+function closePeer(peer) {
+  if (peers.get(peer.id) !== peer) return false;
+  peers.delete(peer.id);
+  clearTimeout(peer.deadline);
+  try { peer.dc?.close(); } catch {}
+  try { peer.pc.close(); } catch {}
+  return true;
+}
+function dropPeer(peer) {
+  if (!closePeer(peer)) return;
+  if (mode === "host") {
+    for (const item of outbox.values()) item.rows.get(peer.id)?.state("Left", true);
+    renderPeers();
+    sendStatus();
+    touch();
+  } else if (mode === "guest") {
+    if (!peer.open) {
+      toast("Couldn't connect to the host");
+      return leave(true);
+    }
+    hostLeft();
+  }
+}
+
+/* ── host ──────────────────────────────────────────────────────────────── */
+async function startHost() {
+  if (mode !== "idle" || starting) return;
+  starting = true;
+  $("start").disabled = true;
+  try {
+    servers = await ice();
+  } finally {
+    starting = false;
+    $("start").disabled = false;
+  }
+  if (mode !== "idle") return;
+  roomCode = roomToken = shownCode = null;
+  roomLive = everHosted = sigStop = false;
+  sigRetry = 0;
+  picked = [];
+  outbox.clear();
+  $("outbox").replaceChildren();
+  $("outbox-title").hidden = true;
+  $("room-code").textContent = "······";
+  renderPicked();
+  renderPeers();
+  lastUse = Date.now();
+  show("host");
+}
+function connectHost() {
+  clearTimeout(sigTimer);
+  sigTimer = null;
+  const resume = roomCode && roomToken;
+  const s = new WebSocket(resume
+    ? `${WSURL}/host?room=${roomCode}&token=${encodeURIComponent(roomToken)}`
+    : `${WSURL}/host?app=${APP}&name=${encodeURIComponent(myName)}`);
+  ws = s;
+  roomLive = false;
+  s.onmessage = (e) => {
+    if (ws !== s) return;
+    let m;
+    try { m = JSON.parse(e.data); } catch { return; }
+    onHostSignal(m);
+  };
+  s.onclose = (e) => {
+    if (ws !== s) return;
+    ws = null;
+    roomLive = false;
+    if (mode !== "host") return;
+    if ([4001, 4004, 4007, 4011].includes(e.code)) roomCode = roomToken = null;
+    if (!everHosted) {
+      toast(CLOSE[e.code] || "Couldn't reach the server");
+      return leave(true);
+    }
+    if (e.code === 4000 || e.code === 4008) sigStop = true;
+    else sigTimer = setTimeout(() => { sigTimer = null; sync(); }, Math.min(30000, 1000 * 2 ** sigRetry++));
+    setRoomState();
+  };
+  setRoomState();
+}
+function closeHost() {
+  const s = ws;
+  ws = null;
+  roomLive = false;
+  roomCode = roomToken = null;
+  try { s?.close(1000); } catch {}
+}
+const hostSignal = (msg) => { if (ws?.readyState === 1) ws.send(JSON.stringify(msg)); };
+
+async function onHostSignal(m) {
+  if (m.type === "hosted") {
+    everHosted = roomLive = true;
+    sigRetry = 0;
+    if (shownCode && shownCode !== m.room) toast(`New room code: ${m.room}`);
+    roomCode = shownCode = m.room;
+    roomToken = m.token;
+    $("room-code").textContent = m.room;
+    for (const p of [...peers.values()]) if (!p.open) closePeer(p);
+    sendStatus();
+    setRoomState();
+    if (m.resumed) checkListed(m.room);
+  } else if (m.type === "peer_joined") {
+    const peer = newPeer(m.peerId, hostSignal);
+    peer.pc.ondatachannel = (e) => setupChannel(peer, e.channel);
+    touch();
+  } else if (m.type === "offer") {
+    const peer = peers.get(m.from);
+    if (!peer) return;
+    try {
+      await setRemote(peer, m.data);
+      await peer.pc.setLocalDescription(await peer.pc.createAnswer());
+      hostSignal({ type: "answer", to: m.from, data: peer.pc.localDescription });
+    } catch { dropPeer(peer); }
+  } else if (m.type === "candidate") {
+    const peer = peers.get(m.from);
+    if (peer) addCandidate(peer, m.data);
+  }
+}
+async function checkListed(code) {
+  let body = null;
+  try {
+    body = await (await fetch(`${SIGNAL}/nearby?app=${APP}`, { cache: "no-store" })).json();
+  } catch {}
+  if (!body || body.crowded || !Array.isArray(body.lobbies) || body.lobbies.some((l) => l.code === code)) return;
+  if (mode !== "host" || !roomLive || roomCode !== code) return;
+  closeHost();
+  sync();
+}
+function setRoomState() {
+  $("room-state").textContent = roomLive ? "Visible to devices on this Wi-Fi"
+    : sigStop ? "Closed to new devices" : shownCode ? "Reconnecting…" : "Opening a room…";
+}
+const connected = () => [...peers.values()].filter((p) => p.open && p.name);
+function sendStatus() {
+  if (roomLive && ws?.readyState === 1) ws.send(JSON.stringify({ type: "status", players: Math.min(16, 1 + connected().length) }));
+}
+function renderPeers() {
+  const list = connected();
+  $("peers").replaceChildren(...list.map((p) => el("li", { class: "item" },
+    el("div", { class: "who" }, el("strong", {}, p.name), el("small", {}, p.device)),
+    el("small", { class: "ok" }, "Connected"),
+  )));
+  $("peer-count").textContent = list.length ? `· ${list.length}` : "";
+  $("peers-empty").hidden = list.length > 0;
+  updateSend();
+}
+function onHostCtl(peer, m) {
+  if (m.t === "hello") {
+    const first = !peer.name;
+    peer.name = cleanName(String(m.name ?? "")) || "Someone";
+    peer.device = String(m.device ?? "").slice(0, 40);
+    peer.v = Number(m.v) || 0;
+    renderPeers();
+    sendStatus();
+    if (first) toast(`${peer.name} joined`);
+    touch();
+  } else if (m.t === "accept") {
+    const item = outbox.get(m.id);
+    const row = item?.rows.get(peer.id);
+    if (!row || row.final || row.accepted) return;
+    row.accepted = true;
+    row.state("Queued");
+    xfers.add(row);
+    touch();
+    peer.chain = peer.chain.then(() => stream(peer, m.id, item, row)).catch((e) => {
+      if (row.final) return;
+      row.state(/NotReadable|NotFound/.test(e?.name) ? "Couldn't read the file" : "Failed", true, "err");
+      safeSend(peer, { t: "fail", id: m.id });
+    });
+  } else if (m.t === "decline") {
+    outbox.get(m.id)?.rows.get(peer.id)?.state("Declined", true);
+  } else if (m.t === "got") {
+    outbox.get(m.id)?.rows.get(peer.id)?.state("Delivered", true, "ok");
+  } else if (m.t === "ack") {
+    const row = outbox.get(m.id)?.rows.get(peer.id);
+    if (!row || row.final) return;
+    row.acked = Math.max(row.acked, Number(m.n) || 0);
+    row.progress(Math.min(1, row.acked / row.total));
+    row.kick?.();
+  } else if (m.t === "abort") {
+    outbox.get(m.id)?.rows.get(peer.id)?.state(m.why === "space" ? "Not enough space on their device" : "Failed on their device", true, "err");
+  }
+}
+
+function addFiles(list) {
+  for (const f of list) picked.push(f);
+  renderPicked();
+  touch();
+}
+function renderPicked() {
+  $("picked").replaceChildren(...picked.map((f, i) => el("li", {},
+    el("span", { class: "name" }, f.name),
+    el("small", {}, fmt(f.size)),
+    el("button", { "aria-label": `Remove ${f.name}`, onclick: () => { picked.splice(i, 1); renderPicked(); } }, "✕"),
+  )));
+  updateSend();
+}
+function updateSend() {
+  const n = connected().length;
+  const has = picked.length > 0 || $("text").value.trim() !== "";
+  $("send").disabled = !n || !has;
+  $("send").textContent = n ? `Send to ${n} device${n > 1 ? "s" : ""}` : "Send";
+}
+
+function send() {
+  const targets = connected();
+  if (!targets.length) return toast("No devices connected yet");
+  touch();
+  const text = $("text").value.trim();
+  if (text) {
+    const id = ++seq;
+    const ok = targets.filter((p) => safeSend(p, { t: "text", id, text })).length;
+    if (ok) {
+      $("outbox").prepend(el("li", { class: "card" },
+        el("div", { class: "card-head" }, el("strong", {}, "Text"), el("small", {}, `to ${ok}`)),
+        el("p", { class: "text-msg" }, ...linkify(text)),
+      ));
+      $("text").value = "";
+    }
+    const failed = targets.length - ok;
+    if (failed) toast(`Couldn't send the text to ${failed} device${failed > 1 ? "s" : ""}`);
+  }
+  if (picked.length) {
+    const files = picked;
+    picked = [];
+    renderPicked();
+    for (const group of offerGroups(files)) {
+      const id = ++seq;
+      const item = outboxCard(group.map((g) => g.file), targets);
+      outbox.set(id, item);
+      const msg = { t: "offer", id, files: group.map((g) => g.meta) };
+      for (const p of targets) if (!safeSend(p, msg)) item.rows.get(p.id).state("Couldn't send", true, "err");
+    }
+  }
+  if ($("outbox").children.length) $("outbox-title").hidden = false;
+  updateSend();
+}
+const utf8 = new TextEncoder();
+function offerGroups(files) {
+  const groups = [];
+  let group = [];
+  let bytes = 0;
+  for (const file of files) {
+    const meta = { name: file.name.slice(0, 255), size: file.size, type: file.type.slice(0, 100) };
+    const n = utf8.encode(JSON.stringify(meta)).length + 1;
+    if (group.length && bytes + n > OFFER_MAX) {
+      groups.push(group);
+      group = [];
+      bytes = 0;
+    }
+    group.push({ file, meta });
+    bytes += n;
+  }
+  if (group.length) groups.push(group);
+  return groups;
+}
+function outboxCard(files, targets) {
+  const total = files.reduce((s, f) => s + f.size, 0);
+  const rows = new Map();
+  const ul = el("ul", { class: "rows" });
+  for (const p of targets) {
+    const st = el("small", {}, "Waiting for accept");
+    const bar = el("progress", { max: 1, value: 0, hidden: true });
+    ul.append(el("li", {}, el("span", { class: "name" }, p.name), st, bar));
+    const row = {
+      final: false, accepted: false, acked: 0, total: total || 1, kick: null,
+      state(s, final = false, cls = "") {
+        if (row.final) return;
+        st.textContent = s;
+        st.className = cls;
+        bar.hidden = true;
+        if (!final) return;
+        row.final = true;
+        xfers.delete(row);
+        row.kick?.();
+        touch();
+      },
+      progress: throttled((x) => {
+        if (row.final) return;
+        bar.hidden = false;
+        bar.value = x;
+        st.textContent = `${Math.floor(x * 100)}%`;
+        st.className = "";
+      }),
+    };
+    rows.set(p.id, row);
+  }
+  $("outbox").prepend(el("li", { class: "card" },
+    el("div", { class: "card-head" },
+      el("strong", { class: "name" }, files.length === 1 ? files[0].name : `${files.length} files`),
+      el("small", {}, fmt(total)),
+    ),
+    ul,
+  ));
+  return { files, total, rows };
+}
+const waitFor = (row, dc) => new Promise((res) => {
+  const done = () => {
+    dc.removeEventListener("bufferedamountlow", done);
+    dc.removeEventListener("close", done);
+    if (row.kick === done) row.kick = null;
+    res();
+  };
+  dc.addEventListener("bufferedamountlow", done);
+  dc.addEventListener("close", done);
+  row.kick = done;
+});
+async function stream(peer, id, item, row) {
+  const dc = peer.dc;
+  const chunk = Math.min(CHUNK_MAX, peer.pc.sctp?.maxMessageSize || 16 * 1024);
+  const acks = peer.v >= 2;
+  let sent = 0;
+  row.progress(0);
+  for (let i = 0; i < item.files.length; i++) {
+    const f = item.files[i];
+    if (row.final || !safeSend(peer, { t: "file", id, i })) throw new Error("stopped");
+    for (let off = 0; off < f.size; off += BLOCK) {
+      const buf = await f.slice(off, off + BLOCK).arrayBuffer();
+      for (let o = 0; o < buf.byteLength; o += chunk) {
+        while (!row.final && dc.readyState === "open" && (dc.bufferedAmount > HIGH || (acks && sent - row.acked > WINDOW))) await waitFor(row, dc);
+        if (row.final || dc.readyState !== "open") throw new Error("stopped");
+        dc.send(buf.slice(o, o + chunk));
+        sent += Math.min(chunk, buf.byteLength - o);
+        if (!acks) row.progress(sent / row.total);
+      }
+    }
+  }
+  if (!safeSend(peer, { t: "done", id })) throw new Error("stopped");
+  if (!acks) row.state("Finishing…");
+}
+
+/* ── guest ─────────────────────────────────────────────────────────────── */
+async function join(code) {
+  code = String(code).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (code.length !== 6) return toast("Codes have 6 letters or digits");
+  if (mode !== "idle" || starting) return;
+  starting = true;
+  try {
+    servers = await ice();
+  } finally {
+    starting = false;
+  }
+  if (mode !== "idle") return;
+  incoming.clear();
+  receiving = null;
+  $("inbox").replaceChildren();
+  $("inbox-empty").hidden = false;
+  $("host-name").textContent = "…";
+  $("guest-state").textContent = "Connecting…";
+  $("leave").textContent = "Leave";
+  lastUse = Date.now();
+  show("guest");
+  joinSocket(code, 0);
+}
+function joinSocket(code, attempt) {
+  retryTimer = null;
+  const s = new WebSocket(`${WSURL}/join/${code}`);
+  ws = s;
+  const peer = newPeer("host", (msg) => { if (s.readyState === 1) s.send(JSON.stringify(msg)); });
+  s.onmessage = async (e) => {
+    if (ws !== s) return;
+    let m;
+    try { m = JSON.parse(e.data); } catch { return; }
+    try {
+      if (m.type === "joined") {
+        if (m.name) $("host-name").textContent = m.name;
+        setupChannel(peer, peer.pc.createDataChannel("share", { ordered: true }));
+        await peer.pc.setLocalDescription(await peer.pc.createOffer());
+        peer.signal({ type: "offer", data: peer.pc.localDescription });
+      } else if (m.type === "answer") {
+        await setRemote(peer, m.data);
+      } else if (m.type === "candidate") {
+        addCandidate(peer, m.data);
+      }
+    } catch { dropPeer(peer); }
+  };
+  s.onclose = (e) => {
+    if (ws !== s) return;
+    ws = null;
+    if (mode !== "guest" || peer.open || peers.get("host") !== peer) return;
+    closePeer(peer);
+    if (e.code === 4005 && attempt < 4) {
+      $("guest-state").textContent = "Waiting for the host…";
+      retryTimer = setTimeout(() => joinSocket(code, attempt + 1), 1500 * (attempt + 1));
+      return;
+    }
+    toast(CLOSE[e.code] || "Couldn't reach the host");
+    leave(true);
+  };
+}
+function onGuestCtl(peer, m) {
+  if (m.t === "hello") {
+    peer.name = cleanName(String(m.name ?? "")) || "Someone";
+    peer.v = Number(m.v) || 0;
+    $("host-name").textContent = peer.name;
+  } else if (m.t === "text" && typeof m.text === "string") {
+    $("inbox-empty").hidden = true;
+    $("inbox").prepend(el("li", { class: "card" },
+      el("div", { class: "card-head" }, el("strong", {}, "Text"), el("button", {
+        onclick: async (e) => {
+          try { await navigator.clipboard.writeText(m.text); e.target.textContent = "Copied"; } catch { toast("Couldn't copy"); }
+        },
+      }, "Copy")),
+      el("p", { class: "text-msg" }, ...linkify(m.text)),
+    ));
+    touch();
+  } else if (m.t === "offer" && Array.isArray(m.files) && m.files.length && !incoming.has(m.id)) {
+    offerCard(peer, m);
+    touch();
+  } else if (m.t === "file") {
+    const offer = incoming.get(m.id);
+    const meta = Number.isInteger(m.i) ? offer?.files[m.i] : null;
+    if (!meta) return;
+    if (receiving) failOffer(receiving.offer, "Transfer incomplete", true);
+    if (offer.phase !== "accepted" && offer.phase !== "receiving") return;
+    offer.phase = "receiving";
+    const name = String(++fileSeq);
+    if (disk) stored.push(name);
+    const onerror = (err) => {
+      const full = /Quota/.test(err);
+      failOffer(offer, full ? "Not enough storage on this device" : "Couldn't save the file", true, full ? "space" : "error");
+    };
+    receiving = { offer, i: m.i, meta, recv: 0, sink: openSink(name, (n) => { offer.written += n; ack(offer, false); }, onerror) };
+    if (meta.size === 0) finishFile();
+  } else if (m.t === "done") {
+    const offer = incoming.get(m.id);
+    if (!offer) return;
+    if (receiving?.offer === offer) failOffer(offer, "Transfer incomplete", true);
+    if (offer.phase !== "receiving") return;
+    Promise.all(offer.pending).then(() => {
+      if (offer.phase !== "receiving") return;
+      offer.phase = "received";
+      xfers.delete(offer);
+      ack(offer, true);
+      offer.ui.state("Received", "ok");
+      offer.ui.finish();
+      safeSend(peer, { t: "got", id: m.id });
+      touch();
+    });
+  } else if (m.t === "fail") {
+    const offer = incoming.get(m.id);
+    if (offer) failOffer(offer, "The sender stopped", false);
+  }
+}
+function offerCard(peer, m) {
+  const files = m.files.map((f) => ({
+    name: String(f?.name ?? "").slice(0, 255) || "file", size: Math.max(0, Math.floor(Number(f?.size) || 0)), href: null, saved: false,
+  }));
+  const total = files.reduce((s, f) => s + f.size, 0);
+  const status = el("small", {}, `${files.length} file${files.length > 1 ? "s" : ""} · ${fmt(total)}`);
+  const bar = el("progress", { max: 1, value: 0, hidden: true });
+  const items = files.map((f) => el("li", {}, el("span", { class: "name" }, f.name), el("small", {}, fmt(f.size))));
+  const offer = { id: m.id, peer, files, total, got: 0, written: 0, acked: 0, phase: "offered", pending: [], ui: null };
+  const accept = el("button", { class: "primary", onclick: () => acceptOffer(offer) }, "Accept");
+  const decline = el("button", { onclick: () => declineOffer(offer) }, "Decline");
+  const actions = el("div", { class: "actions" }, accept, decline);
+  offer.ui = {
+    progress: throttled((x) => {
+      if (offer.phase !== "receiving") return;
+      bar.hidden = false;
+      bar.value = x;
+      status.textContent = `${Math.floor(x * 100)}%`;
+      status.className = "";
+    }),
+    state: (s, cls = "") => {
+      status.textContent = s;
+      status.className = cls;
+      bar.hidden = true;
+    },
+    wait: (on) => { accept.disabled = decline.disabled = on; },
+    lock: () => actions.replaceChildren(),
+    saved: (i, href) => {
+      items[i].append(el("a", { class: "save", href, download: files[i].name, onclick: () => { files[i].saved = true; } }, "Save"));
+    },
+    finish: () => {
+      if (files.filter((f) => f.href).length > 1) actions.replaceChildren(el("button", { onclick: () => saveAll(files) }, "Save all"));
+    },
+  };
+  incoming.set(m.id, offer);
+  $("inbox-empty").hidden = true;
+  $("inbox").prepend(el("li", { class: "card" },
+    el("div", { class: "card-head" }, el("strong", {}, `${peer.name || "The host"} is sending`), status),
+    el("ul", { class: "files" }, items),
+    bar,
+    actions,
+  ));
+}
+async function acceptOffer(offer) {
+  if (offer.phase !== "offered") return;
+  if (offer.peer.dc?.readyState !== "open") return toast("The host left");
+  offer.ui.wait(true);
+  await storageReady;
+  const room = await roomFor(offer.total);
+  if (offer.phase !== "offered") return;
+  if (!room) {
+    offer.ui.wait(false);
+    return toast("Not enough free space on this device");
+  }
+  if (!safeSend(offer.peer, { t: "accept", id: offer.id })) {
+    offer.ui.wait(false);
+    return toast("The host left");
+  }
+  offer.phase = "accepted";
+  xfers.add(offer);
+  offer.ui.lock();
+  offer.ui.state("Waiting…");
+  touch();
+}
+function declineOffer(offer) {
+  if (offer.phase !== "offered") return;
+  safeSend(offer.peer, { t: "decline", id: offer.id });
+  offer.phase = "declined";
+  offer.ui.lock();
+  offer.ui.state("Declined");
+  touch();
+}
+async function roomFor(bytes) {
+  if (!disk || !navigator.storage?.estimate) return true;
+  try {
+    const { quota, usage = 0 } = await navigator.storage.estimate();
+    return !quota || quota - usage > bytes;
+  } catch {
+    return true;
+  }
+}
+function saveAll(files) {
+  for (const f of files) {
+    if (!f.href) continue;
+    const a = el("a", { href: f.href, download: f.name, hidden: true });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    f.saved = true;
+  }
+}
+function hostLeft() {
+  for (const offer of incoming.values()) {
+    if (offer.phase === "offered") {
+      offer.phase = "gone";
+      offer.ui.lock();
+      offer.ui.state("The host left");
+    } else failOffer(offer, "Interrupted", false);
+  }
+  $("guest-state").textContent = "The host left";
+  $("leave").textContent = "Done";
+  touch();
+}
+function failOffer(offer, text, tell, why = "error") {
+  if (offer.phase !== "accepted" && offer.phase !== "receiving") return;
+  offer.phase = "failed";
+  xfers.delete(offer);
+  if (receiving?.offer === offer) {
+    receiving.sink.abort();
+    receiving = null;
+  }
+  offer.ui.state(text, "err");
+  if (tell) safeSend(offer.peer, { t: "abort", id: offer.id, why });
+  touch();
+}
+function ack(offer, force) {
+  const n = offer.written - offer.acked;
+  if (!n || (!force && n < ACK_STEP)) return;
+  offer.acked = offer.written;
+  safeSend(offer.peer, { t: "ack", id: offer.id, n: offer.written });
+}
+function onChunk(buf) {
+  const r = receiving;
+  if (!r) return;
+  const n = buf.byteLength;
+  r.recv += n;
+  r.offer.got += n;
+  r.sink.write(buf);
+  r.offer.ui.progress(r.offer.got / (r.offer.total || 1));
+  if (r.recv >= r.meta.size) finishFile();
+}
+function finishFile() {
+  const r = receiving;
+  receiving = null;
+  const { offer, i } = r;
+  const sess = guestSession;
+  offer.pending.push(r.sink.close().then((file) => {
+    if (sess !== guestSession) return;
+    const href = URL.createObjectURL(file);
+    urls.push(href);
+    offer.files[i].href = href;
+    offer.ui.saved(i, href);
+    ack(offer, true);
+  }, () => failOffer(offer, "Couldn't save the file", true)));
+}
+
+const TAB = globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+let disk = null;
+let sinkSeq = 0;
+function openDisk() {
+  const w = new Worker(URL.createObjectURL(new Blob([$("disk-worker").textContent], { type: "text/javascript" })));
+  const calls = new Map();
+  const sinks = new Map();
+  let rid = 0;
+  w.onmessage = ({ data: m }) => {
+    if (m.op === "wrote") return sinks.get(m.key)?.onwritten(m.n);
+    if (m.key && m.error) sinks.get(m.key)?.onerror(m.error);
+    const c = m.rid ? calls.get(m.rid) : null;
+    if (!c) return;
+    calls.delete(m.rid);
+    if (m.error) c.no(new Error(m.error));
+    else c.ok(m.result);
+  };
+  const call = (msg) => new Promise((ok, no) => {
+    msg.rid = ++rid;
+    calls.set(msg.rid, { ok, no });
+    w.postMessage(msg);
+  });
+  return { w, call, sinks };
+}
+const storageReady = (async () => {
+  if (!navigator.storage?.getDirectory || typeof Worker !== "function") return;
+  let d = null;
+  try {
+    if (navigator.locks) {
+      await new Promise((res, no) => navigator.locks.request(`share-inbox:${TAB}`, () => { res(); return new Promise(() => {}); }).catch(no));
+    }
+    d = openDisk();
+    await withTimeout(d.call({ op: "probe", dir: TAB }), 4000);
+    disk = d;
+    if (navigator.locks) {
+      const { held = [] } = await navigator.locks.query();
+      const keep = held.map((l) => l.name).filter((n) => n.startsWith("share-inbox:")).map((n) => n.slice(12));
+      disk.call({ op: "clean", keep: [...keep, TAB] }).catch(() => {});
+    }
+  } catch {
+    if (!disk) d?.w.terminate();
+  }
+})();
+function openSink(name, onwritten, onerror) {
+  if (disk) {
+    const key = ++sinkSeq;
+    const { w, call, sinks } = disk;
+    sinks.set(key, { onwritten, onerror });
+    w.postMessage({ op: "open", key, dir: TAB, name });
+    return {
+      write: (buf) => w.postMessage({ op: "write", key, buf }, [buf]),
+      close: () => call({ op: "close", key }).finally(() => sinks.delete(key)),
+      abort: () => {
+        sinks.delete(key);
+        call({ op: "abort", key }).catch(() => {});
+      },
+    };
+  }
+  let parts = [];
+  let chunks = [];
+  let size = 0;
+  return {
+    write(buf) {
+      chunks.push(buf);
+      size += buf.byteLength;
+      if (size >= RAM_PART) {
+        parts.push(new Blob(chunks));
+        chunks = [];
+        size = 0;
+      }
+      onwritten(buf.byteLength);
+    },
+    close: async () => new Blob([...parts, ...chunks], { type: "application/octet-stream" }),
+    abort() {
+      parts = [];
+      chunks = [];
+    },
+  };
+}
+
+/* ── leaving ───────────────────────────────────────────────────────────── */
+function teardown() {
+  const s = ws;
+  ws = null;
+  try { s?.close(1000); } catch {}
+  clearTimeout(sigTimer);
+  clearTimeout(retryTimer);
+  sigTimer = retryTimer = null;
+  roomLive = false;
+  for (const item of outbox.values()) for (const row of item.rows.values()) row.state("Stopped", true);
+  for (const p of [...peers.values()]) closePeer(p);
+  receiving?.sink.abort();
+  receiving = null;
+  for (const offer of incoming.values()) if (offer.phase === "accepted" || offer.phase === "receiving") offer.phase = "failed";
+  xfers.clear();
+  guestSession++;
+}
+function confirmLeave() {
+  if (busy()) return confirm(mode === "host" ? "A transfer is still running. End sharing anyway?" : "A transfer is still running. Leave anyway?");
+  if (mode !== "guest") return true;
+  const n = [...incoming.values()].reduce((s, o) => s + o.files.filter((f) => f.href && !f.saved).length, 0);
+  return !n || confirm(`${n} received file${n > 1 ? "s aren't" : " isn't"} saved yet. Leave anyway?`);
+}
+function leave(force = false) {
+  if (!force && !confirmLeave()) return;
+  mode = "leaving";
+  teardown();
+  for (const u of urls.splice(0)) URL.revokeObjectURL(u);
+  const names = stored;
+  stored = [];
+  if (disk && names.length) setTimeout(() => { for (const name of names) disk.w.postMessage({ op: "remove", dir: TAB, name }); }, CLEAN_MS);
+  show("idle");
+}
+
+/* ── wiring ────────────────────────────────────────────────────────────── */
+$("name").value = myName;
+$("name").addEventListener("change", () => {
+  myName = cleanName($("name").value) || myName;
+  $("name").value = myName;
+  store.set("share.name", myName);
+});
+$("start").addEventListener("click", () => startHost());
+$("code-form").addEventListener("submit", (e) => { e.preventDefault(); join($("code").value); });
+$("pick").addEventListener("click", () => $("files").click());
+$("files").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+$("text").addEventListener("input", updateSend);
+$("send").addEventListener("click", send);
+$("end").addEventListener("click", () => leave());
+$("leave").addEventListener("click", () => leave());
+const drop = $("drop");
+const hasFiles = (e) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
+addEventListener("dragover", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = mode === "host" ? "copy" : "none";
+  drop.classList.toggle("over", mode === "host");
+});
+addEventListener("dragleave", (e) => { if (!e.relatedTarget) drop.classList.remove("over"); });
+addEventListener("drop", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  drop.classList.remove("over");
+  if (mode === "host" && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+});
+for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => { if (inSession()) touch(); }, { passive: true });
+addEventListener("beforeunload", (e) => {
+  const unsaved = mode === "guest" && [...incoming.values()].some((o) => o.files.some((f) => f.href && !f.saved));
+  if (busy() || (mode === "host" && connected().length) || unsaved) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+ice();
+show("idle");
+if (qs.get("join")) join(qs.get("join"));
+</script>
+</body>
+</html>
